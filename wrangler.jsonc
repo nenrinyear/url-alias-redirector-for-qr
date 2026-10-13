@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "url-alias-redirector-for-qr",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-13",
+  // Custom Domains are managed in the Cloudflare dashboard.
+  // Keep route/routes absent so deploys preserve that configuration.
+  "workers_dev": false,
+  "preview_urls": false
+}
