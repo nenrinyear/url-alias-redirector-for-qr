@@ -6,11 +6,13 @@
 
 ## 開発環境
 
-Node.js 22以上が必要です。Voltaを使用する場合は、`package.json` で固定したNode.jsが自動的に選択されます。
+Node.js 24.21.0（更新時点の最新LTS）とpnpm 10.26.2を使用します。Voltaを使用する場合は、`package.json` で固定したNode.jsが自動的に選択されます。pnpmのバージョンは `packageManager` に固定しています。
+
+pnpmのスクリプト実行でも24.21.0を使用するよう、`devEngines.runtime` に同じバージョンを指定しています。`pnpm install` が必要なランタイムを取得し、チェック・テスト・WranglerはそのNode.jsで実行されます。
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 開発サーバーは `127.0.0.1:8787` で起動します。ホスト名を照合するため、そのまま `http://localhost:8787/` にアクセスすると404になります。設定済みホストを指定して確認してください。
@@ -111,9 +113,9 @@ Disallow:
 ## 検証とビルド
 
 ```sh
-npm run check
-npm test
-npm run build
+pnpm run check
+pnpm test
+pnpm run build
 ```
 
 - `check`: Workerとテスト・スクリプトの型チェック、現在の転送設定の検証。
@@ -126,8 +128,8 @@ npm run build
 
 `nenrin.me` が利用するCloudflareアカウントの有効なゾーンであることが前提です。既存の同名DNSレコードとの競合は公開前に確認してください。
 
-1. `npx wrangler login` で対象アカウントへログインします。
-2. `npm run deploy` を実行します。型・設定チェックとテストに成功した後にデプロイします。
+1. `pnpm exec wrangler login` で対象アカウントへログインします。
+2. `pnpm run deploy` を実行します。型・設定チェックとテストに成功した後にデプロイします。
 3. Cloudflare管理画面で **Workers & Pages → url-alias-redirector-for-qr → Settings → Domains & Routes → Add → Custom Domain** を開きます。
 4. `kusb-qr.nenrin.me` を追加します。CloudflareがDNSレコードとTLS証明書を管理します。
 5. 証明書の準備完了後、実際のHTTPS URLで準備中ページと `/robots.txt` を確認します。
