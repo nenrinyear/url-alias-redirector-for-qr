@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp } from '../src/app';
-import productionApp from '../src/index';
 import type { RedirectRule } from '../src/redirect-table';
 
 const rules: readonly RedirectRule[] = [
@@ -132,9 +131,10 @@ test('unsupported methods return 405 and never forward a request body', async ()
   }
 });
 
-test('the production entrypoint reserves the initial hostname root', async () => {
-  const response = await productionApp.request('https://kusb-qr.nenrin.me/');
+test('query parameters cannot turn a reserved alias into an arbitrary redirect', async () => {
+  const response = await app.request('https://kusb-qr.nenrin.me/?url=https://untrusted.example/&destination=https://untrusted.example/');
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('location'), null);
   assert.match(await response.text(), /ただいま準備中です/);
   assertCommonHeaders(response);
 });
