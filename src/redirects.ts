@@ -1,0 +1,12 @@
+import type { RedirectRule } from './redirect-table';
+
+// 印刷するURLは固定し、公開先が決まったら destination だけを変更します。
+// destination: null は予約済み（準備中）です。
+export const redirects = [
+  {
+    hostname: 'kusb-qr.nenrin.me',
+    pathname: '/',
+    destination: null,
+    note: '初期公開用のURL',
+  },
+] satisfies readonly RedirectRule[];
