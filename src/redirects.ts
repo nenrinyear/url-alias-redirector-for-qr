@@ -5,7 +5,7 @@ import type { RedirectRule } from './redirect-table';
 export const redirects = [
   {
     hostname: 'kusb-qr.nenrin.me',
-    pathname: '/56-reg-2_yt',
+    pathname: '/56-reg-2_ig',
     destination: null,
     note: '初期公開用のURL',
   },

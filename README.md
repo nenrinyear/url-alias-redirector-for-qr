@@ -2,7 +2,7 @@
 
 印刷物のQRコードに使う固定URLから、後で変更できる公開先へ転送するCloudflare Workersアプリです。Hono・TypeScript・Wranglerを使用します。
 
-初期状態では `https://kusb-qr.nenrin.me/56-reg-2_yt` を予約し、「ただいま準備中です」を表示します。公開先が決まったら設定を変更し、同じURLから307で転送できます。
+初期状態では `https://kusb-qr.nenrin.me/56-reg-2_ig` を予約し、「ただいま準備中です」を表示します。公開先が決まったら設定を変更し、同じURLから307で転送できます。
 
 ## 開発環境
 
@@ -18,7 +18,7 @@ pnpm run dev
 開発サーバーは `127.0.0.1:8787` で起動します。ホスト名を照合するため、そのまま `http://localhost:8787/` にアクセスすると404になります。設定済みホストを指定して確認してください。
 
 ```sh
-curl -i -H "Host: kusb-qr.nenrin.me" http://127.0.0.1:8787/56-reg-2_yt
+curl -i -H "Host: kusb-qr.nenrin.me" http://127.0.0.1:8787/56-reg-2_ig
 curl -i -H "Host: kusb-qr.nenrin.me" http://127.0.0.1:8787/robots.txt
 ```
 
@@ -33,7 +33,7 @@ Windows PowerShellでは、`curl` の代わりに `curl.exe` を使用してく�
 ```ts
 {
   hostname: 'kusb-qr.nenrin.me',
-  pathname: '/56-reg-2_yt',
+  pathname: '/56-reg-2_ig',
   destination: null,
   note: '初期公開用のURL',
 }
@@ -44,7 +44,7 @@ Windows PowerShellでは、`curl` の代わりに `curl.exe` を使用してく�
 ```ts
 {
   hostname: 'kusb-qr.nenrin.me',
-  pathname: '/56-reg-2_yt',
+  pathname: '/56-reg-2_ig',
   destination: 'https://example.com/published-page',
   note: '初期公開用のURL',
 }
@@ -145,7 +145,7 @@ pnpm run build
 - 印刷するURLは `https://` で作成する。
 - 転送先が未完成でも、印刷するURLを設定に予約し、WorkerとCustom Domainを公開しておく。
 - 実際に印刷するQRを読み取り、HTTPS接続と準備中表示、または307転送を確認する。
-- 転送先を設定・変更した後は、`curl -I https://kusb-qr.nenrin.me/56-reg-2_yt` などで `307`、`Location`、`Cache-Control: no-store` を確認する。
+- 転送先を設定・変更した後は、`curl -I https://kusb-qr.nenrin.me/56-reg-2_ig` などで `307`、`Location`、`Cache-Control: no-store` を確認する。
 - 印刷後はホスト名とパスを維持し、転送先だけを変更する。
 
 QR画像の生成と、管理画面・データベースの実装は今回の範囲には含みません。
