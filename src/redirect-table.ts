@@ -8,6 +8,32 @@ export type RedirectRule = {
 const hostnamePattern = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 const whitespaceOrControl = /[\u0000-\u0020\u007f]/;
 
+function createAliasKey(hostname: string, pathname: string): string {
+  return `${hostname.toLowerCase()}${pathname}`;
+}
+
+function validateSource(rule: RedirectRule): string {
+  const hostname = rule.hostname.toLowerCase();
+  const { pathname } = rule;
+  if (!hostnamePattern.test(hostname)) {
+    throw new Error(`Invalid hostname: ${rule.hostname}`);
+  }
+
+  const source = createAliasKey(hostname, pathname);
+  if (
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    whitespaceOrControl.test(pathname) ||
+    new URL(pathname, `https://${hostname}`).pathname !== pathname
+  ) {
+    throw new Error(`Invalid pathname for ${source}: use an encoded absolute path without query, fragment, or dot segments`);
+  }
+  if (pathname === '/robots.txt') {
+    throw new Error(`/robots.txt is reserved: ${source}`);
+  }
+  return source;
+}
+
 function parseDestination(destination: string, source: string): URL {
   if (!/^https?:\/\//.test(destination) || whitespaceOrControl.test(destination)) {
     throw new Error(`Invalid destination for ${source}: use an absolute HTTP(S) URL without spaces or control characters`);
@@ -20,51 +46,14 @@ function parseDestination(destination: string, source: string): URL {
   return url;
 }
 
-/** Validate once at startup and keep lookups independent from the config source. */
-export function createRedirectTable(rules: readonly RedirectRule[]) {
-  const hosts = new Set<string>();
-  const destinations = new Map<string, string | null>();
-  const nextAliases = new Map<string, string>();
-
-  for (const rule of rules) {
-    const hostname = rule.hostname.toLowerCase();
-    if (!hostnamePattern.test(hostname)) {
-      throw new Error(`Invalid hostname: ${rule.hostname}`);
-    }
-
-    const source = `${hostname}${rule.pathname}`;
-    if (
-      !rule.pathname.startsWith('/') ||
-      rule.pathname.startsWith('//') ||
-      whitespaceOrControl.test(rule.pathname) ||
-      new URL(rule.pathname, `https://${hostname}`).pathname !== rule.pathname
-    ) {
-      throw new Error(`Invalid pathname for ${source}: use an encoded absolute path without query, fragment, or dot segments`);
-    }
-    if (rule.pathname === '/robots.txt') {
-      throw new Error(`/robots.txt is reserved: ${source}`);
-    }
-    if (destinations.has(source)) {
-      throw new Error(`Duplicate redirect rule: ${source}`);
-    }
-
-    hosts.add(hostname);
-    if (rule.destination === null) {
-      destinations.set(source, null);
-    } else {
-      const target = parseDestination(rule.destination, source);
-      destinations.set(source, target.href);
-      // Matching ignores queries and fragments, so cycle detection does too.
-      nextAliases.set(source, `${target.hostname}${target.pathname}`);
-    }
-  }
-
+function assertNoRedirectCycles(nextAliases: ReadonlyMap<string, string>): void {
   const checked = new Set<string>();
-  for (const source of destinations.keys()) {
+  for (const source of nextAliases.keys()) {
     const chain = new Set<string>();
     let cursor: string | undefined = source;
 
-    while (cursor !== undefined && destinations.has(cursor) && !checked.has(cursor)) {
+    // Reserved and unregistered aliases have no outgoing edge and end the chain.
+    while (cursor !== undefined && nextAliases.has(cursor) && !checked.has(cursor)) {
       if (chain.has(cursor)) {
         throw new Error(`Redirect cycle detected: ${[...chain, cursor].join(' -> ')}`);
       }
@@ -73,11 +62,37 @@ export function createRedirectTable(rules: readonly RedirectRule[]) {
     }
     for (const alias of chain) checked.add(alias);
   }
+}
+
+/** Validate once at startup and keep lookups independent from the config source. */
+export function createRedirectTable(rules: readonly RedirectRule[]) {
+  const hosts = new Set<string>();
+  const destinations = new Map<string, string | null>();
+  const nextAliases = new Map<string, string>();
+
+  for (const rule of rules) {
+    const source = validateSource(rule);
+    if (destinations.has(source)) {
+      throw new Error(`Duplicate redirect rule: ${source}`);
+    }
+
+    hosts.add(rule.hostname.toLowerCase());
+    if (rule.destination === null) {
+      destinations.set(source, null);
+    } else {
+      const target = parseDestination(rule.destination, source);
+      destinations.set(source, target.href);
+      // Matching ignores queries and fragments, so cycle detection does too.
+      nextAliases.set(source, createAliasKey(target.hostname, target.pathname));
+    }
+  }
+
+  assertNoRedirectCycles(nextAliases);
 
   return {
     hasHostname: (hostname: string) => hosts.has(hostname.toLowerCase()),
     // undefined: unregistered; null: reserved; string: redirect destination.
     resolve: (hostname: string, pathname: string) =>
-      destinations.get(`${hostname.toLowerCase()}${pathname}`),
+      destinations.get(createAliasKey(hostname, pathname)),
   };
 }

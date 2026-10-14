@@ -66,3 +66,45 @@ test('allows terminating redirect chains and distinguishes reserved from missing
   assert.equal(table.hasHostname('QR-URL.NENRIN.ME'), true);
   assert.equal(table.hasHostname('unknown.nenrin.me'), false);
 });
+
+test('an empty configuration has no registered hosts or aliases', () => {
+  const table = createRedirectTable([]);
+  assert.equal(table.hasHostname('qr-url.nenrin.me'), false);
+  assert.equal(table.resolve('qr-url.nenrin.me', '/flyer'), undefined);
+});
+
+test('normalizes hostname casing while preserving exact path matching', () => {
+  const table = createRedirectTable([
+    rule({ hostname: 'QR-URL.NENRIN.ME', pathname: '/encoded%2Fpath', destination: null }),
+    rule({ hostname: 'QR-URL.NENRIN.ME', pathname: '/Encoded%2Fpath' }),
+  ]);
+  assert.equal(table.hasHostname('qr-url.nenrin.me'), true);
+  assert.equal(table.resolve('Qr-Url.Nenrin.Me', '/encoded%2Fpath'), null);
+  assert.equal(table.resolve('qr-url.nenrin.me', '/Encoded%2Fpath'), 'https://example.com/page');
+  assert.equal(table.resolve('qr-url.nenrin.me', '/encoded%2fpath'), undefined);
+});
+
+test('allows converging chains ending at a reserved or unregistered alias regardless of rule order', () => {
+  for (const destination of [null, 'https://qr-url.nenrin.me/unregistered']) {
+    const chain = [
+      rule({ pathname: '/first', destination: 'https://qr-url.nenrin.me/shared' }),
+      rule({ pathname: '/second', destination: 'https://qr-url.nenrin.me/shared' }),
+      rule({ pathname: '/shared', destination }),
+    ];
+    for (const ordered of [chain, [...chain].reverse()]) {
+      const table = createRedirectTable(ordered);
+      assert.equal(table.resolve('qr-url.nenrin.me', '/first'), 'https://qr-url.nenrin.me/shared');
+      assert.equal(table.resolve('qr-url.nenrin.me', '/second'), 'https://qr-url.nenrin.me/shared');
+      assert.equal(table.resolve('qr-url.nenrin.me', '/shared'), destination);
+    }
+  }
+});
+
+test('detects a cycle reached through another alias after checking an unrelated chain', () => {
+  assert.throws(() => createRedirectTable([
+    rule({ pathname: '/external' }),
+    rule({ pathname: '/entry', destination: 'https://qr-url.nenrin.me/a' }),
+    rule({ pathname: '/a', destination: 'https://QR-URL.NENRIN.ME/b?source=qr#top' }),
+    rule({ pathname: '/b', destination: 'http://qr-url.nenrin.me:8080/a' }),
+  ]), /Redirect cycle detected/);
+});
