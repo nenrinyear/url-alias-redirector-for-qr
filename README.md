@@ -175,6 +175,27 @@ Git連携のビルド・デプロイコマンドはCloudflare管理画面で設�
 
 参考: [Workers Buildsの設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)、[ビルド環境とバージョン指定](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 
+## Workers Logs
+
+`wrangler.jsonc` でWorkers LogsとInvocation Logsを有効にしています。
+
+```json
+{
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
+}
+```
+
+次回のデプロイで適用されます。デプロイ後、対象URLへアクセスしてから、Cloudflare管理画面の **Workers & Pages → url-alias-redirector-for-qr → Observability** でログを確認できます。呼び出しごとのリクエスト・レスポンス情報に加え、アプリ内の `console.error` も収集対象です。
+
+サンプリング率は既定値の1（100%）を使用します。必要になったら `observability.logs.head_sampling_rate` で調整できます。
+
+参考: [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)
+
 ## 入稿前の確認
 
 - 印刷するURLは `https://` で作成する。
