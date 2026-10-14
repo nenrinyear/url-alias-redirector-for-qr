@@ -115,12 +115,17 @@ Disallow:
 ```sh
 pnpm run check
 pnpm test
+pnpm run verify
 pnpm run build
 ```
 
 - `check`: Workerとテスト・スクリプトの型チェック、現在の転送設定の検証。
 - `test`: 独立した設定を使い、ホスト・パスの照合、307、転送先変更、HEAD、robots.txt、キャッシュ禁止、設定エラーを確認。
-- `build`: 型・設定チェック後、Wranglerのdry-runでWorkerをバンドル。Cloudflareへのデプロイは行いません。
+- `verify`: `check` と `test` を順に実行。
+- `build`: `verify` 成功後、Wranglerのdry-runで設定を検証し、Workerを `dist/` にバンドル。Cloudflareへのデプロイは行いません。
+- `build:ci`: ロックファイルを固定して依存をインストールし、`build` を実行。Workers Buildsのビルドコマンドです。
+- `deploy`: ローカルからの公開用。`verify` 成功後、`deploy:ci` を実行。
+- `deploy:ci`: Workers Buildsのビルド成功後に使うデプロイ専用コマンド。`wrangler deploy` がソースからバンドルして公開します。
 
 テストには架空の転送先を使用します。本番の `src/redirects.ts` を変更しても、初期の準備中状態を前提にしたテストでデプロイが止まることはありません。
 
@@ -139,6 +144,36 @@ pnpm run build
 ドメインはCloudflare管理画面で管理します。Wranglerが管理画面の設定を上書きしないよう、`wrangler.jsonc` には `route`・`routes` を記載せず、`workers_dev: false` にしています。プレビューURLも無効です。
 
 参考: [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)、[Wrangler設定](https://developers.cloudflare.com/workers/wrangler/configuration/)
+
+## GitHub連携による自動デプロイ（Workers Builds）
+
+Cloudflare管理画面の対象Workerで **Settings → Build** からGitHubリポジトリ `nenrinyear/url-alias-redirector-for-qr` を接続し、次の設定を指定します。
+
+| 設定 | 値 |
+| --- | --- |
+| Worker名 | `url-alias-redirector-for-qr` |
+| Production branch | `main` |
+| Root directory | `/`（リポジトリ直下） |
+| Build command | `pnpm run build:ci` |
+| Deploy command | `pnpm run deploy:ci` |
+| 非本番ブランチのビルド | 無効 |
+
+**Build Variables and Secrets** に次のビルド用変数を設定します。Worker実行時の変数として追加する必要はありません。
+
+| ビルド用変数 | 値 | 目的 |
+| --- | --- | --- |
+| `PNPM_VERSION` | `10.26.2` | ローカルと同じpnpmを使用 |
+| `SKIP_DEPENDENCY_INSTALL` | `1` | 自動インストールを止め、`build:ci` の `pnpm install --frozen-lockfile` を使用 |
+
+Node.jsはリポジトリ直下の `.node-version` により24.21.0を使用します。`NODE_VERSION` を管理画面で設定する場合も `24.21.0` に揃えてください。
+
+`main` へのpushごとに、依存インストール → 型・設定チェック → テスト → Wranglerのdry-run → デプロイの順で実行します。ビルドが失敗した場合、デプロイコマンドは実行されません。CIのデプロイ段階ではチェック・テストを繰り返しません。
+
+デプロイの認証はWorkers BuildsのAPI token設定を使用します。ビルド内で `wrangler login` を実行する必要はありません。Cloudflare管理画面のWorker名と `wrangler.jsonc` の `name` は一致させてください。
+
+Git連携のビルド・デプロイコマンドはCloudflare管理画面で設定します。Wranglerの `build.command` に設定してもWorkers Buildsの設定にはなりません。
+
+参考: [Workers Buildsの設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)、[ビルド環境とバージョン指定](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 
 ## 入稿前の確認
 
