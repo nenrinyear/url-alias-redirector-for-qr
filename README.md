@@ -39,6 +39,17 @@ Windows PowerShellでは、`curl` の代わりに `curl.exe` を使用してく�
 }
 ```
 
+準備中ページの文章を変える場合は、予約設定に `message` を追加します。
+
+```ts
+message: {
+  heading: 'ただいま準備中です',
+  body: '公開日以降に、このQRコードからアクセスできます。',
+},
+```
+
+見出しと本文はプレーンテキストで、本文の改行は表示に反映されます。`message` を省略すると既定の準備中ページが表示されます。転送先を設定している間も `message` は保存でき、`destination` を `null` に戻すと再び表示されます。
+
 公開先が用意できたら、`hostname` と `pathname` を保ったまま `destination` を変更します。
 
 ```ts

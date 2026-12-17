@@ -35,7 +35,7 @@ export function createApp(rules: readonly RedirectRule[]) {
       return c.text('Not Found', 404);
     }
     if (destination === null) {
-      return c.html(preparingPage);
+      return c.html(preparingPage(table.preparationMessage(url.hostname, url.pathname)));
     }
 
     return c.redirect(destination, 307);

@@ -43,15 +43,40 @@ test('a reserved alias serves a Japanese preparation page without redirecting', 
   assert.match(response.headers.get('content-type') ?? '', /text\/html; charset=UTF-8/i);
   const body = await response.text();
   assert.match(body, /ただいま準備中です/);
+  assert.match(body, /公開までしばらくお待ちください。/);
   assert.match(body, /<html lang="ja">/);
   assert.match(body, /<meta name="robots" content="noindex, nofollow">/);
   assertCommonHeaders(response);
 });
 
+test('a reserved alias renders its custom heading and multiline body as plain text', async () => {
+  const customApp = createApp([{
+    hostname: 'kusb-qr.nenrin.me',
+    pathname: '/custom',
+    destination: null,
+    message: {
+      heading: '公開予定 <お知らせ>',
+      body: '公開日 & 時刻\n<script>example</script>',
+    },
+  }]);
+  const response = await customApp.request('https://kusb-qr.nenrin.me/custom');
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.ok(body.includes('<title>公開予定 &lt;お知らせ&gt;</title>'));
+  assert.ok(body.includes('<h1>公開予定 &lt;お知らせ&gt;</h1>'));
+  assert.ok(body.includes('<p>公開日 &amp; 時刻\n&lt;script&gt;example&lt;/script&gt;</p>'));
+  assert.ok(!body.includes('<script>'));
+});
+
 test('changing the destination keeps the printed URL and returns the new uncached response', async () => {
   const printedUrl = 'https://kusb-qr.nenrin.me/';
   const before = await app.request(printedUrl);
-  const published = createApp([{ hostname: 'kusb-qr.nenrin.me', pathname: '/', destination: 'https://example.com/first' }]);
+  const published = createApp([{
+    hostname: 'kusb-qr.nenrin.me',
+    pathname: '/',
+    destination: 'https://example.com/first',
+    message: { heading: '公開準備中', body: '公開までお待ちください。' },
+  }]);
   const after = await published.request(printedUrl);
   const changed = createApp([{ hostname: 'kusb-qr.nenrin.me', pathname: '/', destination: 'https://example.com/updated' }]);
   const updated = await changed.request(printedUrl);
