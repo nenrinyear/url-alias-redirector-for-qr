@@ -8,6 +8,7 @@ export type RedirectRule = {
   readonly pathname: string;
   readonly destination: string | null;
   readonly message?: PreparationMessage;
+  readonly cachePreparation?: boolean;
   readonly note?: string;
 };
 
@@ -74,7 +75,10 @@ function assertNoRedirectCycles(nextAliases: ReadonlyMap<string, string>): void 
 export function createRedirectTable(rules: readonly RedirectRule[]) {
   const hosts = new Set<string>();
   const destinations = new Map<string, string | null>();
-  const messages = new Map<string, PreparationMessage>();
+  const preparations = new Map<string, {
+    message: PreparationMessage | undefined;
+    cachePreparation: boolean;
+  }>();
   const nextAliases = new Map<string, string>();
 
   for (const rule of rules) {
@@ -86,9 +90,10 @@ export function createRedirectTable(rules: readonly RedirectRule[]) {
     hosts.add(rule.hostname.toLowerCase());
     if (rule.destination === null) {
       destinations.set(source, null);
-      if (rule.message !== undefined) {
-        messages.set(source, { ...rule.message });
-      }
+      preparations.set(source, {
+        message: rule.message === undefined ? undefined : { ...rule.message },
+        cachePreparation: rule.cachePreparation === true,
+      });
     } else {
       const target = parseDestination(rule.destination, source);
       destinations.set(source, target.href);
@@ -104,7 +109,7 @@ export function createRedirectTable(rules: readonly RedirectRule[]) {
     // undefined: unregistered; null: reserved; string: redirect destination.
     resolve: (hostname: string, pathname: string) =>
       destinations.get(createAliasKey(hostname, pathname)),
-    preparationMessage: (hostname: string, pathname: string) =>
-      messages.get(createAliasKey(hostname, pathname)),
+    preparation: (hostname: string, pathname: string) =>
+      preparations.get(createAliasKey(hostname, pathname)),
   };
 }

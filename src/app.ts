@@ -35,7 +35,12 @@ export function createApp(rules: readonly RedirectRule[]) {
       return c.text('Not Found', 404);
     }
     if (destination === null) {
-      return c.html(preparingPage(table.preparationMessage(url.hostname, url.pathname)));
+      const preparation = table.preparation(url.hostname, url.pathname);
+      if (preparation?.cachePreparation) {
+        c.header('Cloudflare-CDN-Cache-Control', 'max-age=300, must-revalidate');
+        c.header('Vary', 'Host', { append: true });
+      }
+      return c.html(preparingPage(preparation?.message));
     }
 
     return c.redirect(destination, 307);
