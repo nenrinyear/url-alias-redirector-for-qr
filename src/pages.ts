@@ -1,22 +1,32 @@
-export const preparingPage = `<!doctype html>
+import { html } from 'hono/html';
+import type { PreparationMessage } from './redirect-table';
+
+const defaultMessage: PreparationMessage = {
+  heading: 'ただいま準備中です',
+  body: '公開までしばらくお待ちください。',
+};
+
+export function preparingPage({ heading, body }: PreparationMessage = defaultMessage) {
+  return html`<!doctype html>
 <html lang="ja">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>ただいま準備中です</title>
+    <title>${heading}</title>
     <style>
       :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
       body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
-      main { max-width: 36rem; padding: 2rem; text-align: center; }
+      main { max-width: 36rem; padding: 2rem; text-align: center; overflow-wrap: anywhere; }
       h1 { font-size: clamp(1.25rem, 5vw, 1.75rem); line-height: 1.6; }
-      p { line-height: 1.8; }
+      p { line-height: 1.8; white-space: pre-wrap; }
     </style>
   </head>
   <body>
     <main>
-      <h1>ただいま準備中です</h1>
-      <p>公開までしばらくお待ちください。</p>
+      <h1>${heading}</h1>
+      <p>${body}</p>
     </main>
   </body>
 </html>`;
+}
