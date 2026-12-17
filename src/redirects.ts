@@ -7,10 +7,6 @@ export const redirects = [
     hostname: 'kusb-qr.nenrin.me',
     pathname: '/56-reg-2_ig',
     destination: null,
-    message: {
-      heading: 'ただいま準備中です',
-      body: 'こちらのQRコードのコンテンツは2026年12月20日 20時40分ごろの公開を予定しております',
-    },
     note: '初期公開用のURL',
   },
 ] satisfies readonly RedirectRule[];
