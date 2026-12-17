@@ -12,5 +12,6 @@ export const redirects = [
       body: 'こちらのQRコードのコンテンツは2026年12月20日 20時40分ごろの公開を予定しております',
     },
     note: '初期公開用のURL',
+    cachePreparation: true,
   },
 ] satisfies readonly RedirectRule[];
