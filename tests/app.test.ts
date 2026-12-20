@@ -40,6 +40,7 @@ test('a reserved alias serves a Japanese preparation page without redirecting', 
   const response = await app.request('https://kusb-qr.nenrin.me/');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('location'), null);
+  assert.equal(response.headers.get('cloudflare-cdn-cache-control'), null);
   assert.match(response.headers.get('content-type') ?? '', /text\/html; charset=UTF-8/i);
   const body = await response.text();
   assert.match(body, /ただいま準備中です/);
@@ -70,18 +71,27 @@ test('a reserved alias renders its custom heading and multiline body as plain te
 
 test('changing the destination keeps the printed URL and returns the new uncached response', async () => {
   const printedUrl = 'https://kusb-qr.nenrin.me/';
-  const before = await app.request(printedUrl);
-  const published = createApp([{
+  const reserved: RedirectRule = {
     hostname: 'kusb-qr.nenrin.me',
     pathname: '/',
-    destination: 'https://example.com/first',
+    destination: null,
     message: { heading: '公開準備中', body: '公開までお待ちください。' },
-  }]);
+    cachePreparation: true,
+  };
+  const reservedApp = createApp([reserved]);
+  const before = await reservedApp.request(printedUrl);
+  const head = await reservedApp.request(printedUrl, { method: 'HEAD' });
+  const published = createApp([{ ...reserved, destination: 'https://example.com/first' }]);
   const after = await published.request(printedUrl);
   const changed = createApp([{ hostname: 'kusb-qr.nenrin.me', pathname: '/', destination: 'https://example.com/updated' }]);
   const updated = await changed.request(printedUrl);
   assert.equal(before.status, 200);
+  assert.equal(before.headers.get('cloudflare-cdn-cache-control'), 'max-age=300, must-revalidate');
+  assert.equal(before.headers.get('vary'), 'Host');
+  assert.deepEqual([...head.headers], [...before.headers]);
+  assert.equal(await head.text(), '');
   assert.equal(after.status, 307);
+  assert.equal(after.headers.get('cloudflare-cdn-cache-control'), null);
   assert.equal(after.headers.get('location'), 'https://example.com/first');
   assert.equal(updated.status, 307);
   assert.equal(updated.headers.get('location'), 'https://example.com/updated');

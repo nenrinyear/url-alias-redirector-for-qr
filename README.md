@@ -106,7 +106,7 @@ X-Robots-Tag: noindex, nofollow
 X-Content-Type-Options: nosniff
 ```
 
-307だけではキャッシュ禁止にならないため、`no-store` を併用します。Worker側のCache APIや応答キャッシュは使用しません。転送先ページのキャッシュは転送先側で管理します。
+`cachePreparation: true` を指定したURLは、準備中の `200` だけを Workers Cache で5分間キャッシュします。ブラウザーには引き続き `Cache-Control: no-store` を返します。キャッシュはホストごとに分かれ、再デプロイすると新しいWorkerバージョンのキャッシュに切り替わります。転送の `307` には `no-store` が適用されます。転送先ページのキャッシュは転送先側で管理します。
 
 `/robots.txt` の内容は次のとおりです。
 

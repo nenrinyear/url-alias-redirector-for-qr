@@ -6,7 +6,8 @@ export const redirects = [
   {
     hostname: 'kusb-qr.nenrin.me',
     pathname: '/56-reg-2_ig',
-    destination: null,
+    destination: 'https://www.instagram.com/reel/DhKbNIHxT5Q',
     note: '初期公開用のURL',
+    cachePreparation: true,
   },
 ] satisfies readonly RedirectRule[];
